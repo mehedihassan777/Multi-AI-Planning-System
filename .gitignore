@@ -1,0 +1,39 @@
+# Dependencies and build output
+node_modules/
+dist/
+out-tsc/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Logs and temp
+*.log
+tmp/
+.tmp/
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# MAI runtime data must live in %LOCALAPPDATA%\mai, never here
+.mai/
+*.sqlite
+*.sqlite-journal
+*.db
+
+# Phase 0 raw outputs (commit only redacted fixtures)
+spike/output/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local agent settings
+.claude/settings.local.json
