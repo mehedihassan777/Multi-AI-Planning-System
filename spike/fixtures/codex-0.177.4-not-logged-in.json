@@ -1,0 +1,10 @@
+{
+  "provenance": "REAL: captured 2026-12-13 on Windows 11, codex-cli 0.177.4 native codex.exe, logged-out state, no AI call possible",
+  "command": "codex.exe exec --sandbox read-only --ignore-user-config --ignore-rules --skip-git-repo-check --ephemeral -C <tmp> [--json] -",
+  "stdin": "Reply with OK.",
+  "cases": [
+    { "json": false, "exitCode": 1, "stdout": "", "stderr": "Error: Not logged in. Run `codex login` or set CODEX_API_KEY.\n" },
+    { "json": true, "exitCode": 1, "stdout": "", "stderr": "Error: Not logged in. Run `codex login` or set CODEX_API_KEY.\n" }
+  ],
+  "expectedKind": "AUTH_REQUIRED"
+}

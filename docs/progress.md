@@ -7,8 +7,9 @@
 | | |
 |---|---|
 | Current phase | **Phase 0: feasibility checks** (Windows) |
+| In review | P0.6, P0.7, P0.9 (owner claude): **codex should review** with the `review-phase` skill |
 | In progress | P0.1, P0.8 (claude): blocked on user |
-| Next free tasks | P0.6, P0.7, P0.9 (approved, no AI calls needed) |
+| Next free tasks | None: the rest of Phase 0 waits on the user (below) |
 | Waiting on user | `codex login`; OD-2 billing attestation; OD-4 dependencies; OD-5 Codex sandbox; OD-6 macOS/Linux machines; OD-7 CI; confirm plan v2.1 |
 | Last updated | 2026-12-13 by claude |
 
@@ -53,10 +54,10 @@ Keep this block current whenever you change a row.
 | ⬜ | P0.3 | Claude headless verification | P0.1 | approved | | | | |
 | ⬜ | P0.4 | Isolation sentinel suite | P0.2, P0.3, OD-5 | approved | | | | |
 | ⬜ | P0.5 | Resume and context-change behavior | P0.2, P0.3 | approved | | | | |
-| ⬜ | P0.6 | Process handling on this OS | — | approved | | | | |
-| ⬜ | P0.7 | Error classification fixtures | — | approved | | | | |
+| 👀 | P0.6 | Process handling on this OS | — | in review | claude | | 2026-12-13 | |
+| 👀 | P0.7 | Error classification fixtures | — | in review | claude | | 2026-12-13 | |
 | ⛔ | P0.8 | Toolchain + `node:sqlite` check | OD-4 | blocked: `node:sqlite` PASS; frameworks wait on OD-4 | claude | | 2026-12-13 | |
-| ⬜ | P0.9 | Manual bundle round trip | — | approved | | | | |
+| 👀 | P0.9 | Manual bundle round trip | — | in review | claude | | 2026-12-13 | |
 | ⬜ | P0.10 | Phase 0 report + ADRs | P0.1–P0.9 | approved | | | | |
 | ⬜ | P0.11 | macOS capability check | OD-6 | not approved | | | | |
 | ⬜ | P0.12 | Linux capability check | OD-6 | not approved | | | | |
@@ -143,6 +144,28 @@ Keep this block current whenever you change a row.
 ## 4. Evidence log
 
 One entry each time a task goes to review or done, newest first. Never edit an older entry; add a new one.
+
+### P0.9: Manual bundle round trip → in review (2026-12-13, claude)
+Commit: not committed yet
+Ran: `node spike/manual-bundle-check.mjs` → 11/11 PASS, exit 0; wrote `spike/fixtures/manual-bundle-example.md`
+Read/reasoned: format and consequences in `docs/phase-0-report.md` §7
+Not checked: a real paste into the ChatGPT/Claude web UI; web UI paste-size limits; images; large-repo excerpt selection
+Reviewed by: none yet (needs codex)
+
+### P0.7: Error classification fixtures → in review (2026-12-13, claude)
+Commit: not committed yet
+Ran: logged-out `codex.exe exec` (plain and `--json`) via Node spawn → exit 1, stderr only: "Error: Not logged in. Run `codex login` or set CODEX_API_KEY." Saved as `spike/fixtures/codex-0.177.4-not-logged-in.json`. No model call was possible (no credentials).
+Ran: `node spike/error-check.mjs` → 14/14 PASS, exit 0
+Read/reasoned: every limit text and the Claude auth text are SYNTHETIC; see `docs/phase-0-report.md` §6
+Not checked: real usage-limit or Claude auth-error output; Codex `--json` error events for errors after login; macOS/Linux
+Reviewed by: none yet (needs codex)
+
+### P0.6: Process handling on Windows → in review (2026-12-13, claude)
+Commit: not committed yet
+Ran: `node spike/process-check.mjs` twice → 9 PASS, 1 INFO, exit 0; node process count before/after = 0/0
+Read/reasoned: details and design consequences in `docs/phase-0-report.md` §5
+Not checked: macOS/Linux (script supports them; P0.11/P0.12 or CI); whether processes started by `codex.exe`/`claude.exe` stay inside Node's job object; graceful (non-forced) shutdown
+Reviewed by: none yet (needs codex)
 
 ### P0.1 (partial) + P0.8 (partial): Windows inventory, `node:sqlite` (2026-12-13, claude)
 Commit: not committed yet
