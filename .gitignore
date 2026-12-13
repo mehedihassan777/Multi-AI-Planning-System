@@ -19,7 +19,7 @@ tmp/
 *.key
 *.pfx
 
-# MAI runtime data must live in %LOCALAPPDATA%\mai, never here
+# MAI runtime data must live in the OS app-data directory (plan §3.2), never here
 .mai/
 *.sqlite
 *.sqlite-journal

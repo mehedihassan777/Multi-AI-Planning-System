@@ -5,11 +5,13 @@ description: Implement one user-approved MAI backlog item (P0.x, M1.01, M2.05a, 
 
 # Implement one approved backlog item
 
-## 1. Confirm the task is approved
-1. Open `docs/progress.md`. Find the task ID the user named.
-2. If its status isn't `approved …` or `in progress`, **stop** and ask the user to approve it. Don't start unapproved work, even if it looks small.
-3. Check that every dependency listed for the task in `docs/plan.md` §11–§12 is `done`. If one isn't, stop and say which.
-4. If the task is marked ✂ and hasn't been split yet, propose the split (a/b/c, each ≤ ~150 changed lines or ~4 files) and wait for approval.
+## 1. Check the shared checklist and claim the task
+1. Open `docs/progress.md` (rules in its §1). Find the task ID the user named. If the user didn't name one, list the eligible tasks and ask.
+2. If its status is `not approved`, **stop** and ask the user to approve it. Don't start unapproved work, even if it looks small.
+3. If it already has an **Owner** that isn't you, **stop**: the other agent is on it. Never take over a claim; ask the user.
+4. Check that every ID in its **Depends** column is ✅. If one isn't, stop and say which.
+5. If the task is marked ✂ and hasn't been split yet, propose the split (a/b/c, each ≤ ~150 changed lines or ~4 files) and wait for approval.
+6. **Claim it before writing code:** 🔄, status `in progress`, Owner = your name (`claude` or `codex`), Updated = today; update §0 "At a glance".
 
 ## 2. Explore before writing
 - Read `AGENTS.md`, plan §1–§2, and the plan sections the task touches.
@@ -34,9 +36,11 @@ npm test
 Run them for the touched workspaces at minimum (use `-w <workspace>`), and the full suite before reporting. No new warnings. Never run live provider tests unless the user explicitly asked in this conversation (`MAI_LIVE=1`).
 
 ## 5. Record
-- `docs/progress.md`: set the status to `done YYYY-MM-DD` (or `blocked (reason)`), then add an evidence entry using the template there.
+- `docs/progress.md`: when verified, set 🔄 → 👀 and status `in review` (or ⛔ `blocked: <reason>`), update Updated and §0, then add an evidence entry using the template there. Don't mark ✅ yourself: that happens only after review and the user's acceptance.
 - If a decision was made or changed, add a row to `docs/requirements-log.md` §3 and, if it's architectural, an ADR in `docs/decisions/`.
 - If commands changed (for example after M1.01), update the Commands section of `AGENTS.md`.
 
 ## 6. Report and stop
-End with the phase report format from `AGENTS.md`. Suggest a Conventional Commit message. **Don't commit or push unless the user asks.** Don't start the next task.
+End with the phase report format from `AGENTS.md`. Suggest a Conventional Commit message and say that the task is ready for review by the other agent. **Don't commit or push unless the user asks.** Don't start the next task.
+
+When the user accepts the task (after review), set 👀 → ✅, status `done`, fill **Commit** once committed, tick any gate it completes, and update §0.

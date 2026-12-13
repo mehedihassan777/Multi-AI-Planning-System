@@ -1,6 +1,6 @@
 ---
 name: cli-capability-check
-description: Verify the locally installed Codex CLI and Claude Code versions, auth method, flags, structured output, sandbox/isolation behaviour and error output, and record a capability profile plus redacted fixtures. Use for Phase 0 (P0.1-P0.10), after any CLI upgrade, or before changing CLI arguments in an adapter.
+description: Verify the locally installed Codex CLI and Claude Code versions, auth method, flags, structured output, sandbox/isolation behaviour and error output on the current OS (Windows, macOS or Linux), and record a capability profile plus redacted fixtures. Use for Phase 0 (P0.1-P0.12), after any CLI upgrade, on a new OS, or before changing CLI arguments in an adapter.
 ---
 
 # cli-capability-check (Claude Code wrapper)

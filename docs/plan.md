@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Version | **2.0**: combined final baseline |
+| Version | **2.1**: combined final baseline + cross-platform amendment (§1.3) |
 | Date | 2026-12-13 |
 | Inputs | Claude design v1.0 · ChatGPT consolidated plan v1.1 (incl. ChatGPT cross-review CR-01–CR-12) · Claude review of v1.1 (CL-01–CL-12, §1 below) · user clarification answers |
 | Review status | Claude has reviewed v1.1 and authored v2.0. **ChatGPT has not reviewed the v2.0 changes** (§1.2). No cross-model consensus on v2.0 is claimed. |
-| Implementation status | **Not started.** No production code exists. Phase 0 requires explicit user approval. |
-| Target | Native Windows, local Angular + Node.js web app, planning-only MVP |
+| Implementation status | **Not started.** No production code exists. v2.0 and Phase 0 approved 2026-12-13; Phase 0 in progress. |
+| Target | Local Angular + Node.js web app on **Windows, macOS and Linux**; planning-only MVP |
 | Cost target | $0 incremental; existing subscriptions only, subject to provider rules and limits |
 | Repository | https://github.com/mehedihassan777/Multi-AI-Planning-System |
 
@@ -73,7 +73,28 @@ Labels: **[Verified]** checked against docs or local CLI help on 2026-12-13 · *
 | CL-11 | Remaining quota can't be read headlessly. | Usage handling is reactive: call budgets, plus pause on limit errors. The UI says so plainly. |
 | CL-12 | Session resume saves the most usage but is constrained by consent and context rules. | Kept v1.1's resume-binding rule. Phase 0 must verify that resume accepts `--output-schema` / `--json-schema`. |
 
-**Next cross-model step (optional, recommended):** ask ChatGPT to review §1.2 and the backlog changes only. Record its verdict in `docs/requirements-log.md`.
+**Next cross-model step (optional, recommended):** ask ChatGPT to review §1.2, §1.3 and the backlog changes only. Record its verdict in `docs/requirements-log.md`.
+
+### 1.3 Amendment v2.1: cross-platform (user, 2026-12-13)
+
+The user amended R02: MAI is a web app and must work on **Windows, macOS and Linux**, not Windows only.
+
+| Area | Change |
+|---|---|
+| R02, D11 | Cross-platform. Windows is just the first OS verified (it's the development machine). |
+| Capability records | Keyed by **provider + CLI version + OS**. A provider is `MANUAL_ONLY` on an OS until that OS passes its own Phase 0 check (P0.11 macOS, P0.12 Linux). |
+| D18 (new) | One `platform` module owns every OS difference: app-data path, executable resolution, process-tree termination, path-safety rules, file permissions. Problem solved: three OSes with different process, path and permission semantics, without spreading `if (win32)` checks through the code. |
+| §3.2, §5.1 | Runtime data in the per-OS app-data directory (§3.2). |
+| §4.3 | Isolation is measured per OS. macOS and Linux may give a stronger `OS_ENFORCED` result than Windows, but nothing is assumed until measured. |
+| §4.6 | Process safety rules per OS (POSIX process groups, Windows trees and shims). |
+| §5.1 | Path-safety rules per OS (Windows UNC/ADS/device names; macOS case-insensitivity and Unicode normalization; Linux case sensitivity). |
+| §11 | P0.6 covers the current OS; new P0.11 (macOS) and P0.12 (Linux) repeat P0.1–P0.7 on those systems. |
+| §12 | New M1.07: CI matrix (Windows, macOS, Linux) running fake-provider tests only, needs approval (OD-7). M3.03 split per OS. M5.11 start scripts for all OSes. |
+| §13 | New AT27: the full fake-provider suite passes on all three OSes. |
+| OD-1 | Now asked per provider **per OS**. |
+| OD-5, OD-6, OD-7 | New open decisions (§2.4). |
+
+The MVP stays a **local** app: each user runs it on their own machine and signs in to their own CLIs. Hosting it as a shared server would bring back the subscription-routing restriction in §4.1, so that's out of scope (see §14 Future).
 
 ---
 
@@ -84,7 +105,7 @@ Labels: **[Verified]** checked against docs or local CLI help on 2026-12-13 · *
 | ID | Requirement |
 |---|---|
 | R01 | Initially personal use on the user's own machine; architecture allows future team support without sharing personal subscriptions. |
-| R02 | Local web application, Angular + Node.js; native Windows first. |
+| R02 | Local web application, Angular + Node.js; must work on Windows, macOS and Linux (amended 2026-12-13; was "native Windows first"). |
 | R03 | Initial providers: OpenAI Codex and Claude Code, behind provider-independent interfaces. |
 | R04 | Existing subscriptions only: no paid API keys, new subscriptions, automatic paid fallback, purchased resets or unofficial authentication. |
 | R05 | Automatic CLI interaction where officially permitted and safely verified; manual/human-assisted interaction otherwise. |
@@ -123,29 +144,33 @@ Labels: **[Verified]** checked against docs or local CLI help on 2026-12-13 · *
 | D08 | Claude synthesizes by default, Codex critiques; both analyze and validate in Collaborative; all configurable | Combines both plans with R14 |
 | D09 | Pure core → context → providers → headless engine → UI | Prove the workflow before UI investment |
 | D10 | One active planning session at a time; two parallel provider runs within it if the gate permits | Simpler lifecycle, quota accounting and recovery |
-| D11 | Native Windows; WSL2 only if separately verified and approved; otherwise manual mode | Windows-first without weakening isolation |
+| D11 | Cross-platform: Windows, macOS, Linux. Automatic mode is enabled per OS only after that OS passes Phase 0; otherwise manual mode. WSL2 is an option on Windows only if verified and approved. | R02 without weakening isolation |
 | D12 | Caps: Quick 4 calls; Collaborative 12 calls, 2 discussion rounds, 2 validation cycles; 15 min per run | Bounded collaboration |
 | D13 | Manual provider identity is user-attested; automatic identity comes from trusted adapter metadata | Honest provenance |
 | D14 | Export to a user-selected path or browser download; never into target repos by default | Planning-only / no-write |
 | D15 | Automatic mode only for private, authorized repositories | Provider guidance and company IP |
 | D16 | Agent instruction files in target repos are moved into `_mai/project-guidance/` as untrusted data (CL-02) | Prevent CLI auto-loading as instructions |
-| D17 | Isolation levels `OS_ENFORCED` / `APP_ENFORCED` / `NONE`; automatic mode needs `OS_ENFORCED` unless the user accepts `APP_ENFORCED` per provider via ADR (CL-01) | Honest, user-owned trade-off |
+| D17 | Isolation levels `OS_ENFORCED` / `APP_ENFORCED` / `NONE`; automatic mode needs `OS_ENFORCED` unless the user accepts `APP_ENFORCED` per provider and OS via ADR (CL-01) | Honest, user-owned trade-off |
+| D18 | A single `platform` module (in `providers` and `server`) owns app-data paths, executable resolution, process-tree termination, path-safety rules and file permissions for win32, darwin and linux | Keeps OS differences in one tested place (§1.3) |
 
 ### 2.4 Open decisions
 
 | ID | Question | Decided by |
 |---|---|---|
-| OD-1 | If a CLI only reaches `APP_ENFORCED` on native Windows, do you accept it for that provider, use WSL2, or keep that provider manual-only? | User, after the Phase 0 report |
+| OD-1 | If a CLI only reaches `APP_ENFORCED` on an OS, do you accept it for that provider on that OS, use a stronger setup (e.g. WSL2 on Windows), or keep it manual-only there? | User, after each OS's Phase 0 report |
 | OD-2 | Exact subscription tiers, and whether purchased credits / extra usage are disabled on both accounts | User, before any live call |
 | OD-3 | Which repositories (personal, open-source, company) are authorized for sharing with each provider | User, per project |
 | OD-4 | Approval of the third-party dependencies in §3.3 | User, before M1.01 |
+| OD-5 | Codex's Windows sandbox needs a one-time **elevated** setup (`codex sandbox setup --elevated …` from an admin shell), which creates machine-wide accounts and network rules. Allow it, or keep Codex on Windows at whatever level works without it? | User, during Phase 0 |
+| OD-6 | Do you have a macOS and/or Linux machine (or VM) for P0.11/P0.12 live checks? Until then those OSes run fake-provider tests and manual mode only. | User |
+| OD-7 | Approve a GitHub Actions CI matrix (Windows, macOS, Linux; fake providers only; no secrets). Free minutes apply; on private repos macOS minutes count 10×. | User, before M1.07 |
 
-### 2.5 Known environment [Verified locally, 2026-12-13]
+### 2.5 Known environment [Verified locally, 2026-12-13; Windows 11 development machine]
 
 | Tool | Version / status |
 |---|---|
-| Claude Code | 2.1.334; `claude auth status` exists; sign-in method not yet checked |
-| Codex CLI | 0.177.4; `codex login status` → **Not logged in** |
+| Claude Code | 2.1.334, native `claude.exe`; signed in with a claude.ai subscription, **Pro** plan (see `docs/phase-0-report.md`) |
+| Codex CLI | 0.177.4, npm package with native `codex.exe`; `codex login status` → **Not logged in** |
 | Node.js | 26.7.0 |
 | Git | 2.55.0.windows.3 |
 | .NET SDK | 10.0.401 (not needed for MAI) |
@@ -211,7 +236,15 @@ Multi-AI-Planning-System/
   tests/e2e/
 ```
 
-Runtime data (DB, snapshots, attachments, manifests, transcripts) lives in `%LOCALAPPDATA%\mai\`, restricted to the current user, and **never** in this repository.
+Runtime data (DB, snapshots, attachments, manifests, transcripts) lives in the per-user app-data directory, readable only by the current user, and **never** in this repository. In this document it's written `<appData>`:
+
+| OS | `<appData>` | Permissions |
+|---|---|---|
+| Windows | `%LOCALAPPDATA%\mai` | Inherited user-only ACL, verified at startup |
+| macOS | `~/Library/Application Support/mai` | Directories `0700`, files `0600` |
+| Linux | `$XDG_DATA_HOME/mai` (default `~/.local/share/mai`) | Directories `0700`, files `0600` |
+
+A `MAI_DATA_DIR` override is allowed for tests only. Startup refuses a data directory other users can read.
 
 ### 3.3 Dependencies (all pending approval, OD-4)
 
@@ -261,6 +294,8 @@ The gate never configures API keys, never triggers purchases or paid resets, and
 | `APP_ENFORCED` | Only the CLI's own permission system restricts tools (e.g. Read/Grep/Glob allowed; Bash, Edit, Write, Web, MCP denied); sentinel tests pass | Automatic only if the user accepts via ADR (OD-1) |
 | `NONE` | Restriction can't be verified | Manual only |
 
+Isolation is measured **per provider, CLI version and OS**. Known so far: Codex on Windows has a restricted-token sandbox with denied-read rule support, but it reports elevated provisioning as incomplete on the dev machine (OD-5). macOS and Linux are expected to offer OS-level sandboxing in both CLIs, but this plan assumes nothing until P0.11/P0.12 measure it.
+
 Sentinel tests: a file outside the snapshot containing a unique marker, a fake credential file in the user profile, a write attempt into the snapshot, a shell/network attempt, a hostile `CLAUDE.md`/`AGENTS.md` in the snapshot, and a hostile MCP config. Any leak → that level fails.
 
 ### 4.4 CLI invocation profiles [Verified flags exist in installed versions; behavior verified in Phase 0]
@@ -301,12 +336,22 @@ codex exec resume <id> ...                  # Phase 0: confirm --output-schema/-
 
 Manual is a **transport**, not a third model. A human-relayed answer records the claimed provider, the user's attestation and the response hash.
 
-### 4.6 Windows process safety
+### 4.6 Process safety (all OSes, via the `platform` module, D18)
 
-- Resolve the executable once from approved install locations; record the path and version. Handle npm `.cmd` shims by invoking the verified JS entry point with the trusted `node.exe`. Never run from the repo or an arbitrary `PATH` entry.
-- `spawn` with an argument array, `shell: false`; prompt on stdin; schema and output in per-invocation temp files; UTF-8; bounded output size.
-- Track the process and descendants; cancel with a tested job-object or `taskkill /PID <pid> /T /F` after confirming process identity; reconcile orphans on restart.
-- Never run elevated. Hooks, MCP servers, plugins and auto-memory are disabled or verified; any unexpected configuration → `UNSAFE_CONFIG` → automatic mode off.
+**Common rules**
+- Resolve each executable once from approved install locations and record its real path (symlinks resolved) and version. Never run from the analyzed repo or an arbitrary `PATH` entry.
+- `spawn` with an argument array, `shell: false`; prompt on stdin; schema and output in per-invocation temp files under `<appData>`; UTF-8; bounded output size.
+- Track the process and its descendants; confirm process identity before killing; reconcile orphans on restart.
+- Never run elevated (admin/root). Hooks, MCP servers, plugins and auto-memory are disabled or verified; any unexpected configuration → `UNSAFE_CONFIG` → automatic mode off.
+
+**Per OS**
+
+| Concern | Windows | macOS / Linux |
+|---|---|---|
+| Executable | npm installs `.cmd`/`.ps1` shims. Prefer the package's native binary (Codex: `vendor/<target>/bin/codex.exe`, reported by `codex doctor`), else the JS entry point with the trusted `node.exe`. Claude: native `claude.exe`. | npm installs a symlink or shebang script. Resolve with `realpath`; prefer the native binary, else the JS entry point with the trusted `node`. Check the file isn't writable by other users. |
+| Cancel | Tested job object, or `taskkill /PID <pid> /T /F` after an identity check | Spawn `detached` in a new process group; send `SIGTERM` to `-pgid`, then `SIGKILL` after a grace period |
+| Encoding | Force UTF-8; never depend on the console code page | UTF-8 locale |
+| Line endings | Parse CRLF and LF | LF |
 
 ---
 
@@ -319,7 +364,9 @@ A project has 1..n repositories (alias, canonical root, technology profile, defa
 - `COMMITTED`: resolve the revision to a SHA; export approved tree blobs with read-only git commands (`git ls-tree`, `git cat-file`). No checkout, no change to the original.
 - `WORKING_COPY`: tracked content plus explicitly approved untracked files; handles modified, deleted and renamed files; records the base commit and file hashes; detects edits during copy (before/after hash) and retries or asks the user to pause edits. Never stash or reset.
 
-**Copy rules:** regular files only into `%LOCALAPPDATA%\mai\snapshots\<id>\<alias>\`. Excluded by default: `.git`, symlinks/junctions/reparse points, `.env*`, keys/certificates, credentials and secrets patterns, build outputs, dependency caches, logs, git hooks, `.claude/`, `.codex/`, `.agents/`, `.mcp.json`, `.vscode/` settings with commands. Reject traversal, UNC (unless approved), alternate data streams, reserved device names and case collisions. Bound file count, per-file size and total size. Run a local secret scan with findings shown for review (best effort, never presented as complete).
+**Copy rules:** regular files only into `<appData>/snapshots/<id>/<alias>/`. Excluded by default: `.git`, symlinks/junctions/reparse points, `.env*`, keys/certificates, credentials and secrets patterns, build outputs, dependency caches, logs, git hooks, `.claude/`, `.codex/`, `.agents/`, `.mcp.json`, `.vscode/` settings with commands. Reject path traversal and anything that resolves outside the repository root. Bound file count, per-file size and total size. Run a local secret scan with findings shown for review (best effort, never presented as complete).
+
+Path rules per OS: **Windows**: reject UNC (unless approved), alternate data streams, reserved device names (`CON`, `NUL`, …), trailing dots/spaces; case-insensitive collisions. **macOS**: case-insensitive collisions (default APFS) and Unicode normalization (NFC/NFD) collisions. **Linux**: case-sensitive, but flag case-only duplicates because the snapshot may be read on another OS. Snapshot paths are stored with `/` separators and NFC normalization on every OS.
 
 **Agent-instruction relocation (D16):** `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.cursor/rules/**`, `.cursorrules` are moved to `_mai/project-guidance/<alias>/<original path>` and listed in the prompt as "project conventions (untrusted data)".
 
@@ -579,7 +626,7 @@ Single-AI, human-relayed and failed results are clearly labelled. Keyboard acces
 | HTML/script injection | Sanitized Markdown, CSP | AT22 |
 | Unauthorized disclosure | Consent bound to hash + providers; no cross-project session reuse | AT04 |
 | State loss | Transactions, event log, artifact hashes, backups | AT20, AT25 |
-| Stored sensitive data | Per-user ACLs on app data; retention + delete; no encryption-at-rest claim unless built | AT25 |
+| Stored sensitive data | User-only permissions on `<appData>` (ACL on Windows, `0700`/`0600` on macOS/Linux), checked at startup; retention + delete; no encryption-at-rest claim unless built | AT25 |
 
 ---
 
@@ -594,15 +641,17 @@ Single-AI, human-relayed and failed results are clearly labelled. Keyboard acces
 | P0.1 | Record CLI versions, executable paths (incl. shims), auth method, billing attestation | Redacted capability records |
 | P0.2 | Codex: stdin prompt, `--json` events, `--output-schema`, `-o`, `--sandbox read-only`, `--ignore-user-config`, `exec resume` with schema | Synthetic JSONL fixtures |
 | P0.3 | Claude: `-p`, `stream-json`, `--json-schema`, `--permission-mode plan` vs `dontAsk`, tool allow/deny, `--setting-sources`, `--strict-mcp-config`, `--session-id`/`--resume` | Synthetic fixtures; no bare/API-key route |
-| P0.4 | Isolation sentinel suite (§4.3) for each CLI on native Windows → measured isolation level | Pass/fail table per sentinel |
+| P0.4 | Isolation sentinel suite (§4.3) for each CLI on this OS (Windows first) → measured isolation level | Pass/fail table per sentinel |
 | P0.5 | Resume behavior and context-change behavior | Fixtures |
-| P0.6 | Windows process handling: spaces/Unicode paths, stdin, UTF-8, bounded output, tree kill, orphan reconciliation | Script output |
+| P0.6 | Process handling on this OS: spaces/Unicode paths, stdin, UTF-8, bounded output, tree/group kill, orphan reconciliation | Script output |
 | P0.7 | Error classification: fake-CLI fixtures for limit, auth, timeout, invalid JSON, crash, unexpected paid route; capture real auth-error text only by safe means (e.g. logged-out state) | Fixtures |
 | P0.8 | Toolchain: Node 26 + Angular/TypeScript/Fastify compatibility; `node:sqlite` transactions, backup, parameter binding | Mini build + test |
 | P0.9 | Manual bundle + schema import round trip | Example bundle |
-| P0.10 | Write `docs/phase-0-report.md` + ADRs: per provider `AUTO_ALLOWED`/`MANUAL_ONLY`/`UNAVAILABLE`, isolation level, tested argument profile, risks, go/no-go; present OD-1 | Report |
+| P0.10 | Write `docs/phase-0-report.md` + ADRs: per provider and OS `AUTO_ALLOWED`/`MANUAL_ONLY`/`UNAVAILABLE`, isolation level, tested argument profile, risks, go/no-go; present OD-1 | Report |
+| P0.11 | macOS: repeat P0.1–P0.7 on a Mac (OD-6) | Report section for macOS |
+| P0.12 | Linux: repeat P0.1–P0.7 on a Linux machine or VM (OD-6) | Report section for Linux |
 
-**Gate G0:** the user approves the report and provider modes. A provider failing automation doesn't block the product if a compliant manual path exists.
+**Gate G0:** the user approves the report and provider modes for the verified OS (Windows first). P0.11 and P0.12 can run later: until an OS passes, its providers stay `MANUAL_ONLY` there, and that doesn't block development. A provider failing automation doesn't block the product if a compliant manual path exists.
 
 ---
 
@@ -620,6 +669,7 @@ Single-AI, human-relayed and failed results are clearly labelled. Keyboard acces
 | M1.04 | Deterministic Markdown renderer + plan hash: `core/src/plan/{render,hash}.ts` | M1.03 | Snapshot tests; hash stable under key order |
 | M1.05 ✂ | Workflow states/events/reducer: `core/src/workflow/` | M1.02 | Table-driven tests for every transition and every invalid one; saved-stage resume |
 | M1.06 ✂ | Decision ledger, termination, acceptance, validation levels, budgets, rubric: `core/src/consensus/`, `workflow/budgets.ts` | M1.05, M1.03 | Alternative-ID matching (AT07), stale positions, caps, stalemate, single-AI labels |
+| M1.07 | CI matrix: `.github/workflows/ci.yml` running `npm ci`, build, lint and tests on `windows-latest`, `macos-latest`, `ubuntu-latest`; fake providers only; no secrets | M1.01, OD-7 | Green on all three OSes (AT27) |
 
 **Gate G1:** pure core complete; `spike/` removed or archived.
 
@@ -645,7 +695,7 @@ Single-AI, human-relayed and failed results are clearly labelled. Keyboard acces
 |---|---|---|---|
 | M3.01 | Adapter interfaces, error types, registry, fake provider: `providers/src/{adapter,registry}.ts` | M1.02 | Contract test; new provider registers without core changes |
 | M3.02 ✂ | Policy gate + capability records + attestation expiry: `providers/src/policy-gate.ts` | P0.10, M2.09, M3.01 | Unknown/expired/changed values block; env-var detection; no token reads (AT16) |
-| M3.03 | Windows process runner: `providers/src/process-runner.ts` | P0.6, M3.01 | Trusted exe/shim, arg array, stdin, allow-listed env, bounded output, tree kill |
+| M3.03 ✂ | Cross-platform process runner + `platform` module: `providers/src/process-runner.ts`, `providers/src/platform/{index,win32,posix}.ts` (split: a = common runner, b = Windows, c = POSIX) | P0.6, M3.01 | Trusted exe/shim resolution, arg array, stdin, allow-listed env, bounded output, tree/group kill; tests pass on all three OSes in CI |
 | M3.04 | Manual adapter + bundle import: `providers/src/manual/` | M2.09, M3.01 | Bundle within consent; attested provenance (AT15) |
 | M3.05 | Codex adapter (args, JSONL parser, error classifier): `providers/src/codex-cli/` | M3.02, M3.03 | Phase-0 fixtures; forbidden-flag assertions; disabled unless `AUTO_ALLOWED` |
 | M3.06 | Claude adapter: `providers/src/claude-cli/` | M3.02, M3.03 | Same; asserts no `--bare` and no API-key env |
@@ -683,7 +733,7 @@ Single-AI, human-relayed and failed results are clearly labelled. Keyboard acces
 | M5.08 | Planning workspace + manual panel | M5.07 | Side-by-side, rounds, SSE reconnect, bundle download |
 | M5.09 | Questions + conflicts UI | M5.08 | Answer, resolve, resume |
 | M5.10 | Plan viewer, approval, history, export | M5.04, M5.09 | 27 sections, provenance, approval disabled for failed plans |
-| M5.11 | Start/stop script + operations docs | M5.10 | Documented Windows workflow; backup/restore; no admin |
+| M5.11 | Start/stop via cross-platform npm scripts (no shell-specific scripts) + operations docs | M5.10 | Documented start/stop, backup/restore on Windows, macOS and Linux; no admin/root |
 
 **Gate G5:** a full planning session works in the UI with fixtures and manual providers.
 
@@ -734,6 +784,7 @@ Automated tests use fake providers and synthetic repos. Live tests are opt-in on
 | AT24 | Plan recommends commands | Displayed only, never executed |
 | AT25 | Delete / backup / restore | Consistent; original repos untouched |
 | AT26 | Live smoke on synthetic project | Only if authorized; real participation reported |
+| AT27 | Full fake-provider suite on Windows, macOS and Linux (CI) | Same results on all three; path, permission and process tests use the right platform rules |
 
 **MVP definition of done**
 - [ ] R01–R19 traced to implemented behavior or a documented future-only boundary.
@@ -754,7 +805,8 @@ Automated tests use fake providers and synthetic repos. Live tests are opt-in on
 | Claude `-p` subscription auth changes (`--bare` default) | Versioned adapter profile; untested versions blocked; manual fallback; never API keys |
 | Provider terms tighten | Re-evaluate; disable automatic path; manual |
 | Optional credits cause charges | Attestation gate with expiry; fail closed |
-| Native Windows can't contain an agent | OD-1: accept `APP_ENFORCED`, use WSL2, or manual |
+| An OS can't contain an agent | OD-1 per OS: accept `APP_ENFORCED`, use a stronger setup (WSL2 on Windows), or manual |
+| OS-specific bugs (paths, processes, permissions) | `platform` module (D18), CI on all three OSes (M1.07), per-OS capability records |
 | Large repos consume allowance | Scoped manifests, size limits, concise schemas, caps |
 | Agreement on a wrong answer | Evidence checks, blockers, independent validation, human approval |
 | Dependency changes | Pinned versions, lockfile, fixtures, version checks |
@@ -764,7 +816,7 @@ Automated tests use fake providers and synthetic repos. Live tests are opt-in on
 
 **Rollback (MAI development):** small reversible commits per backlog item; back up app data before schema migrations; never touch target projects; no destructive git commands without user consent.
 
-**Future (not authorized by MVP approval):** Deep/Custom modes and role editors, more providers, optional execution in a separate worktree with one writer, test runner, cross-model code review, diff/delivery UI (Claude v1.0 §15 is the starting design), team mode (needs a fresh terms, identity, billing and security review; never a shared subscription gateway), Electron packaging.
+**Future (not authorized by MVP approval):** Deep/Custom modes and role editors, more providers, optional execution in a separate worktree with one writer, test runner, cross-model code review, diff/delivery UI (Claude v1.0 §15 is the starting design), hosted/shared deployment, team mode (needs a fresh terms, identity, billing and security review; never a shared subscription gateway), Electron packaging.
 
 ---
 
@@ -786,10 +838,11 @@ Automated tests use fake providers and synthetic repos. Live tests are opt-in on
 - Local: `claude --help` (2.1.334), `codex exec --help` (0.177.4)
 
 **Approval checklist**
-- [ ] User approves plan v2.0 (architecture, decisions D01–D17, caps).
-- [ ] Optional: ChatGPT reviews the v2.0 deltas (§1.2); verdict recorded.
-- [ ] User answers OD-2, OD-3, OD-4.
-- [ ] User approves Phase 0 (synthetic data, ≤ 8 calls per provider).
+- [x] User approves plan v2.0 (architecture, decisions D01–D17, caps): 2026-12-13.
+- [ ] User confirms the v2.1 cross-platform amendment (§1.3, D18, OD-5–OD-7).
+- [ ] Optional: ChatGPT reviews the v2.0/v2.1 deltas (§1.2, §1.3); verdict recorded.
+- [ ] User answers OD-2, OD-3, OD-4, OD-5, OD-6, OD-7.
+- [x] User approves Phase 0 (synthetic data, ≤ 8 calls per provider): 2026-12-13.
 - [ ] User approves the Phase 0 report and OD-1 → Gate G0 → Milestone 1.
 
-**Status:** `COMBINED_PLAN_READY_FOR_APPROVAL`. This isn't a claim of cross-model consensus on v2.0, provider readiness, a zero-cost guarantee or any implementation.
+**Status:** `APPROVED_V2_0_PHASE_0_IN_PROGRESS`. This isn't a claim of cross-model consensus on v2.0/v2.1, provider readiness, a zero-cost guarantee or any implementation.

@@ -8,7 +8,8 @@ description: Independently review another agent's change for one MAI backlog ite
 Your job is to find real problems, not to agree. Don't modify code unless the user asks.
 
 ## 1. Establish the requirement
-- Identify the backlog item ID from the user, the commit message or `docs/progress.md`. If it's unclear, ask.
+- Identify the backlog item ID from the user, the commit message or `docs/progress.md` (tasks marked 👀 `in review`). If it's unclear, ask.
+- Check its **Owner**. Don't review your own work as the independent review; say so if asked to.
 - Read that item's row in `docs/plan.md` §11–§12 (files, dependencies, acceptance criteria) and the design sections it implements.
 
 ## 2. Read the actual change
@@ -42,4 +43,9 @@ Order findings **Blocker → Should fix → Nit**. For each one: `file:line`, wh
 - What you didn't review
 - Evidence labels: *ran* / *read* / *not checked*
 
-Record the reviewer and verdict in the task's evidence entry in `docs/progress.md` only if the user asks you to.
+Then update `docs/progress.md`:
+- Put your name (`claude` or `codex`) in the task's **Reviewer** column and add an evidence entry with your verdict and the commands you ran.
+- `CHANGES_REQUIRED` → set the task back to 🔄 `in progress` (the owner stays the same) and update §0.
+- `APPROVED` / `APPROVED_WITH_SUGGESTIONS` → leave it 👀 `in review`. The user decides whether it becomes ✅.
+
+Only update the progress row and evidence log; don't change the reviewed code.

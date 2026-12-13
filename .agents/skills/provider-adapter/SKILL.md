@@ -13,13 +13,13 @@ The provider layer is where MAI meets paid services and the user's credentials. 
 3. **Read-only planning.** Claude: `--permission-mode plan` (or the Phase 0 fallback), read-only `--allowedTools`, `--disallowedTools` for Bash, Edit, Write and Web tools, suppressed setting sources, `--strict-mcp-config`. Codex: `--sandbox read-only`, `--ignore-user-config`, `--ignore-rules`.
 4. **No credential access.** Adapters never open token stores or provider config files. Auth status comes only from `codex login status` / `claude auth status` output.
 5. **Gateway only.** Only the policy gate may approve a dispatch. Adapters don't decide policy and don't change workflow state.
-6. **Safe spawning.** Executable resolved once from an approved path (verified shim → `node.exe` + entry script); `spawn` with an argument array and `shell: false`; prompt on stdin; per-invocation temp files; bounded output; process-tree cancel with identity check.
+6. **Safe spawning on every OS.** All OS differences go through the `platform` module (plan D18, §4.6). Executable resolved once from an approved path: the native binary, else the verified JS entry point run by the trusted `node`. Never trust a Windows `.cmd`/`.ps1` shim or a POSIX shebang script blindly. `spawn` with an argument array and `shell: false`; prompt on stdin; per-invocation temp files; bounded output. Cancel the whole tree after an identity check: Windows job object or `taskkill /T`, POSIX process group (`SIGTERM` then `SIGKILL`). Runner tests must pass on Windows, macOS and Linux (CI).
 7. **Honest provenance.** `RunResult.providerId` comes from the adapter, never from model text. Manual results are marked `transport: MANUAL` with the user's attestation.
 8. **Classified errors, no blind retries.** `LIMIT_REACHED`, `AUTH_*`, `BILLING_UNKNOWN` and `UNSAFE_CONFIG` are never retried automatically.
 
 ## Version discipline
-- Each adapter has a tested profile: CLI version → exact argument set → recorded fixtures.
-- An untested CLI version blocks automatic mode until `cli-capability-check` re-verifies it and the user approves.
+- Each adapter has a tested profile: CLI version + OS → exact argument set → recorded fixtures.
+- An untested CLI version, or an OS without a passed capability check, blocks automatic mode until `cli-capability-check` re-verifies it and the user approves.
 - Flags must be checked against the installed CLI's `--help`, never assumed from memory or old docs.
 
 ## Tests

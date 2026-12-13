@@ -4,10 +4,10 @@ This file is the **single source of agent instructions** for this repo. Codex re
 
 ## What this repo is
 
-**MAI (Multi-AI Planning System):** a local Windows tool that lets OpenAI Codex and Claude Code independently analyze a feature request, discuss, resolve disagreements with evidence, and produce a validated implementation plan. The MVP is **planning-only**.
+**MAI (Multi-AI Planning System):** a local web app for Windows, macOS and Linux that lets OpenAI Codex and Claude Code independently analyze a feature request, discuss, resolve disagreements with evidence, and produce a validated implementation plan. The MVP is **planning-only**.
 
 - Design: [`docs/plan.md`](docs/plan.md) (v2.0). Read §1–§2 before any task and the sections your task touches.
-- What's approved and done: [`docs/progress.md`](docs/progress.md)
+- **Shared checklist** of what's approved, who's on it and what's done: [`docs/progress.md`](docs/progress.md). Read it first, every time.
 - Requirements, decisions, open questions: [`docs/requirements-log.md`](docs/requirements-log.md)
 - ADRs: [`docs/decisions/`](docs/decisions/)
 - `docs/history/` holds superseded plans. Read them only for background; never edit them.
@@ -24,6 +24,16 @@ This file is the **single source of agent instructions** for this repo. Codex re
 8. **Ask before** adding or upgrading any npm package, changing CI or security configuration, deleting files, rewriting git history, or doing anything destructive.
 9. **Git:** don't commit or push unless the user asks. Use Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:`), imperative mood, subject ≤ 72 chars, one backlog item per commit.
 
+## Working alongside the other agent
+
+Claude and Codex both work in this repo. `docs/progress.md` is how you coordinate; follow its §1 rules exactly. In short:
+
+1. **Before anything:** read `docs/progress.md` §0 and §3. Check what's done (✅), in progress (🔄), in review (👀) or blocked (⛔), and who owns it.
+2. **Claim** an eligible task (approved, no owner, dependencies ✅) by setting yourself as **Owner** (`claude` or `codex`) and 🔄 **before** writing code. One task at a time.
+3. **Never** edit files belonging to a task the other agent owns, and never take over its claim. Ask the user.
+4. **Hand over:** when verified, mark 👀 and add an evidence entry. The other agent reviews with the `review-phase` skill.
+5. **Done (✅)** only after the user accepts. Keep §0 "At a glance" current.
+
 ## How to work on a task
 
 Use the repo skills (they hold the detailed steps):
@@ -35,7 +45,7 @@ Use the repo skills (they hold the detailed steps):
 | `provider-adapter` | Touching anything under `packages/providers/` or CLI invocation |
 | `cli-capability-check` | Verifying installed CLI versions/flags, recording fixtures, Phase 0, CLI upgrades |
 
-Short version: **explore → confirm scope → implement one item (≤ ~150 changed lines or ~4 files) → verify (build, lint, test) → update `docs/progress.md` → phase report → stop.**
+Short version: **read `docs/progress.md` → claim → explore → implement one item (≤ ~150 changed lines or ~4 files) → verify (build, lint, test) → mark 👀 + evidence → phase report → stop.**
 
 If the task needs a file, dependency or approach that the plan doesn't cover, **stop and ask**. Don't improvise architecture.
 
@@ -44,6 +54,7 @@ If the task needs a file, dependency or approach that the plan doesn't cover, **
 - TypeScript `strict`, Node 26, npm workspaces (`package-lock.json`, so npm only). No `any`: use `unknown` + narrowing. Avoid the non-null `!`.
 - Zod validates every boundary: model output, API input, files read from disk.
 - `packages/core` is pure: no I/O, no `Date.now()` or randomness without injection.
+- **Cross-platform (Windows, macOS, Linux).** All OS-specific code lives in the `platform` module (plan D18): app-data paths, executable resolution, process termination, path rules, file permissions. Elsewhere use `node:path`, never hard-coded separators, drive letters or shell syntax. npm scripts must run unchanged on all three OSes.
 - Child processes: `spawn` with an argument array, `shell: false`, prompt on stdin, allow-listed environment. Never build a command string.
 - Fastify + SSE for the API; bind `127.0.0.1` only.
 - Angular: standalone components, `inject()`, signals/`computed()`, `input()`/`output()`, built-in control flow, OnPush. Generate files with `ng generate`.
@@ -53,7 +64,7 @@ If the task needs a file, dependency or approach that the plan doesn't cover, **
 
 ## Commands
 
-The workspace isn't scaffolded yet (M1.01). Once it exists:
+The workspace isn't scaffolded yet (M1.01). Once it exists (same commands in any shell, on any OS):
 
 ```powershell
 npm ci
@@ -72,4 +83,4 @@ Update this section when M1.01 lands.
 - **Self-review:** re-read the full `git diff`; list anything outside the approved task.
 - **Evidence:** each claim labelled *ran* (command + result), *read*, or *not checked*.
 - **Test coverage:** what each new test proves; which paths have no test.
-- **Progress:** the `docs/progress.md` row and evidence entry you updated.
+- **Progress:** the `docs/progress.md` row (status, owner, date) and evidence entry you updated.
