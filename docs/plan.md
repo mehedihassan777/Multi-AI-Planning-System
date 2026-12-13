@@ -147,7 +147,7 @@ The MVP stays a **local** app: each user runs it on their own machine and signs 
 | D11 | Cross-platform: Windows, macOS, Linux. Automatic mode is enabled per OS only after that OS passes Phase 0; otherwise manual mode. WSL2 is an option on Windows only if verified and approved. | R02 without weakening isolation |
 | D12 | Caps: Quick 4 calls; Collaborative 12 calls, 2 discussion rounds, 2 validation cycles; 15 min per run | Bounded collaboration |
 | D13 | Manual provider identity is user-attested; automatic identity comes from trusted adapter metadata | Honest provenance |
-| D14 | Export to a user-selected path or browser download; never into target repos by default | Planning-only / no-write |
+| D14 | MAI writes exports only outside registered target repositories. The web app serves browser downloads (§7.3). | Planning-only / no-write |
 | D15 | Automatic mode only for private, authorized repositories | Provider guidance and company IP |
 | D16 | Agent instruction files in target repos are moved into `_mai/project-guidance/` as untrusted data (CL-02) | Prevent CLI auto-loading as instructions |
 | D17 | Isolation levels `OS_ENFORCED` / `APP_ENFORCED` / `NONE`; automatic mode needs `OS_ENFORCED` unless the user accepts `APP_ENFORCED` per provider and OS via ADR (CL-01) | Honest, user-owned trade-off |
@@ -278,7 +278,7 @@ Each provider has a **capability record**: `installed`, `executablePath`, `versi
 Before **every** automatic request the gate checks:
 
 1. Version + argument profile match a Phase-0-tested profile. An untested version → automatic mode blocked until re-verified.
-2. Auth: CLI status reports subscription sign-in. `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY` and other billing-route variables are **absent from the child environment** (allow-listed environment). If one is present in the parent environment, it's stripped and a warning is shown.
+2. Block automatic dispatch if `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY` or any other known billing-route variable is present in the parent environment, even if empty. Check names only, using case-insensitive matching on Windows. Report which names blocked dispatch without reading or logging their values. Build the child environment from an allow-list and independently block dispatch if the resulting environment contains any billing-route variable. Require the CLI to report subscription sign-in.
 3. Billing attestation (user, in the Providers page): "purchased credits / extra usage disabled or zero, no auto-reload", recorded with a timestamp. It **expires after 30 days** and on any CLI version, auth or limit-error change. Expired → blocked.
 4. Isolation level ≥ the level approved for that provider (D17, OD-1).
 5. Valid consent for the current context hash and this provider (§5.3).
@@ -472,7 +472,7 @@ Independent stages never see the other provider's findings or a provider-generat
 
 | Mode | Behavior | Call cap |
 |---|---|---|
-| Quick | One planner drafts; the other reviews; one revision + re-review if needed | 4 |
+| Quick | One provider drafts. The other independently reviews the exact plan hash. If changes are needed, allow one revision and one review of the new hash. An accepted review can yield `SINGLE_AI_VALIDATED` (§7.2). | 4 |
 | Collaborative | 2 analyses + ≤2 rounds × 2 + synthesis + 2 validations (= 9); + 1 revision + 2 re-validations (= 12) | 12 |
 | Single-AI fallback | Available provider analyzes, synthesizes, then validates in a separate invocation | Session's existing cap |
 
@@ -522,13 +522,17 @@ Reviewers return `APPROVED` / `APPROVED_WITH_SUGGESTIONS` / `CHANGES_REQUIRED` /
 | Validation level | Definition |
 |---|---|
 | `MULTI_AI_VALIDATED` | Two distinct providers accept the exact hash with no blockers (transport disclosed) |
-| `SINGLE_AI_VALIDATED` | One provider's separate review accepts it; self-review and the missing provider are disclosed |
+| `SINGLE_AI_VALIDATED` | One provider accepts the exact hash in a separate review with no blockers. Quick mode requires a reviewer distinct from the author. Single-AI fallback may use a separate self-review. Disclose the author, reviewer, transport, and whether the result came from Quick mode or a fallback. For fallback, also disclose the unavailable provider and any self-review. |
 | `VALIDATION_FAILED` | Rejection, unresolved blockers at budget end, missing required review, or plan/context mismatch |
 | `HUMAN_INPUT_REQUIRED` | Material question or conflict pending |
 
 Only validated plans can be `USER_APPROVED`. Failed drafts can be exported with a prominent label. Any content change creates a new version and invalidates earlier reviews and approvals. A known blocker from an unavailable reviewer is carried forward, never dropped by downgrading to single-AI.
 
 **Quality rubric** (informational; configurable): coverage 25, correctness 25, security 15, maintainability 15, tests 10, performance 10. No score overrides a blocker. Exports include validation level, per-provider statuses, provenance and hashes, with absolute paths and sensitive quotes redacted.
+
+### 7.3 Export destinations
+
+For app-managed filesystem exports, apply the same destination check to Markdown, JSON and failed drafts. Before creating any directory or temporary file, resolve the destination against the canonical roots of all registered target repositories. Reject destinations inside those roots, including paths that reach them through symlinks, Windows junctions or case variants. Verify the destination when writing and fail closed if MAI cannot establish that it is outside every target root. The export API serves the file contents as a download. The browser controls where the user saves it.
 
 ---
 
@@ -617,7 +621,7 @@ Single-AI, human-relayed and failed results are clearly labelled. Keyboard acces
 |---|---|---|
 | Unexpected charges | Policy gate §4.2; attestation expiry; no purchase actions | AT16–AT17 |
 | Credential leakage | No token-store reads; allow-listed child env; redacted logs/fixtures | AT16, M6.03 |
-| Original repo modification | Detached snapshot; read-only git plumbing; original hash sentinel | AT02, AT18 |
+| Original repo modification | Detached snapshot, read-only git plumbing, original hash sentinel and export destination check (§7.3) | AT02, AT18, AT23 |
 | Reads outside the snapshot | Isolation level §4.3; sentinel tests; else manual | AT18 |
 | Prompt injection | Untrusted-data preamble, guidance relocation (D16), tool deny lists, schema validation, no model-driven commands | AT19 |
 | Unsafe CLI config | Settings/MCP/hooks suppressed or verified; untested versions blocked | AT17 |
@@ -694,7 +698,7 @@ Single-AI, human-relayed and failed results are clearly labelled. Keyboard acces
 | ID | Task | Depends | Acceptance |
 |---|---|---|---|
 | M3.01 | Adapter interfaces, error types, registry, fake provider: `providers/src/{adapter,registry}.ts` | M1.02 | Contract test; new provider registers without core changes |
-| M3.02 ✂ | Policy gate + capability records + attestation expiry: `providers/src/policy-gate.ts` | P0.10, M2.09, M3.01 | Unknown/expired/changed values block; env-var detection; no token reads (AT16) |
+| M3.02 ✂ | Policy gate + capability records + attestation expiry: `providers/src/policy-gate.ts` | P0.10, M2.09, M3.01 | Unknown, expired or changed values block. Billing-route variable names in either environment block before provider launch (AT16). |
 | M3.03 ✂ | Cross-platform process runner + `platform` module: `providers/src/process-runner.ts`, `providers/src/platform/{index,win32,posix}.ts` (split: a = common runner, b = Windows, c = POSIX) | P0.6, M3.01 | Trusted exe/shim resolution, arg array, stdin, allow-listed env, bounded output, tree/group kill; tests pass on all three OSes in CI |
 | M3.04 | Manual adapter + bundle import: `providers/src/manual/` | M2.09, M3.01 | Bundle within consent; attested provenance (AT15) |
 | M3.05 | Codex adapter (args, JSONL parser, error classifier): `providers/src/codex-cli/` | M3.02, M3.03 | Phase-0 fixtures; forbidden-flag assertions; disabled unless `AUTO_ALLOWED` |
@@ -709,12 +713,12 @@ Single-AI, human-relayed and failed results are clearly labelled. Keyboard acces
 |---|---|---|---|
 | M4.01 ✂ | Session persistence, event sequencing, call reservation, runner lease: `orchestrator/runner.ts` | M2.01, M1.06 | Atomic reservation; duplicate-command protection; interrupted calls counted |
 | M4.02 | Prompt loader + templates: `server/prompts/`, `orchestrator/prompts.ts` | M2.09, M1.06 | Correct scope/role/schema/version; no cross-model leakage in independent prompts |
-| M4.03 | Quick mode + headless CLI `mai plan`: `orchestrator/steps/`, `cli.ts` | G3, M4.01, M4.02 | Fake-provider draft→review→revision; no original-repo writes |
+| M4.03 | Quick mode + headless CLI `mai plan`: `orchestrator/steps/`, `cli.ts` | G3, M1.04, M4.01, M4.02 | With fake providers, independent acceptance of the current hash makes the plan eligible for user approval within four calls, including a possible revision (AT10). The original repo stays untouched. |
 | M4.04 ✂ | Parallel independent analysis + discussion rounds: `steps/{analysis,discussion}.ts` | M4.03 | Identical context hash; exchange only after both persist; early stop (AT05, AT09) |
 | M4.05 | Clarification + conflict escalation: `orchestrator/{questions,conflicts}.ts` | M4.04 | Pause, answer, propagate, resume saved stage (AT06) |
-| M4.06 ✂ | Synthesis + final validation: `steps/{synthesis,validation}.ts` | M4.05, M1.04 | Exact hash validation; failed drafts never validated (AT10, AT13, AT14) |
+| M4.06 ✂ | Collaborative synthesis + final validation: `steps/{synthesis,validation}.ts` | M4.05, M1.04 | Exact hash validation; failed drafts never validated (AT10, AT13, AT14) |
 | M4.07 | Single-AI fallback + configurable roles: `orchestrator/{fallback,roles}.ts` | M4.06 | Provider loss before/mid-session; blockers carried (AT11, AT12) |
-| M4.08 | Pause/resume/cancel, manual wait, crash recovery, export: `orchestrator/{recovery,exports}.ts` | M4.07 | Crash at each stage; no replay of completed calls (AT20, AT23) |
+| M4.08 | Pause/resume/cancel, manual wait, crash recovery, export: `orchestrator/{recovery,exports}.ts` | M4.07 | Crash at each stage without replaying completed calls (AT20). Exports preserve hashes and reject target-repository destinations (AT23). |
 | M4.09 | Headless acceptance suite on synthetic projects | M4.08 | Two/one provider, questions, conflicts, limits, restart |
 
 **Gate G4:** full headless workflow on fixtures and manual relay. Live smoke test only after explicit user authorization, on synthetic data. Never claim a two-provider live run that didn't happen.
@@ -767,20 +771,20 @@ Automated tests use fake providers and synthetic repos. Live tests are opt-in on
 | AT07 | Both say "agree" but different alternative IDs | Disagreement stays open |
 | AT08 | Wrong line citation / wrong interpretation | Mismatch surfaced; no correctness claim |
 | AT09 | Cap, stalemate, unresolved major | Bounded stop or escalation |
-| AT10 | Both review the same plan hash | `MULTI_AI_VALIDATED` with per-provider records |
+| AT10 | Collaborative reviews and Quick review, with and without a revision | Two accepting reviews of the same hash yield `MULTI_AI_VALIDATED`. In Quick mode, acceptance by a reviewer distinct from the author yields `SINGLE_AI_VALIDATED` and enables user approval within four calls. A stale hash, rejection or unresolved blocker prevents approval. |
 | AT11 | Provider unavailable initially or mid-run | Single-AI fallback, disclosed |
 | AT12 | Synthesizer fails | Configurable fallback; change recorded |
 | AT13 | Plan changes after review | Reviews and approval invalidated |
 | AT14 | Persistent blocker | Export allowed with failure label; no approval |
 | AT15 | Manual response import | Schema-valid, attested provenance |
-| AT16 | API key env present / credits enabled / attestation expired | Automatic request blocked |
+| AT16 | Billing-route variable present in the parent or proposed child environment, billing conditions unmet, or attestation expired | Each case blocks automatic dispatch before provider launch. Variable diagnostics report names only. Use fake environments, including an empty value and a Windows case variant. |
 | AT17 | Limit / auth failure / untested CLI version | Stop or approved fallback; no blind retry |
 | AT18 | Agent reads outside the snapshot or writes | Blocked; otherwise automatic mode disabled |
 | AT19 | Junction, traversal, secret file, hostile CLAUDE.md/AGENTS.md, prompt injection | Excluded / relocated / contained |
 | AT20 | Crash during submission/persistence | Interrupted state, counted, no silent duplicate |
 | AT21 | SSE reconnect, duplicate command, cancel | Recovers; no double scheduling; descendants stopped |
 | AT22 | Bad Host/Origin, no auth, CSRF, malicious Markdown | Denied / sanitized |
-| AT23 | Markdown and JSON exports | Same canonical plan and hashes |
+| AT23 | Markdown and JSON exports outside a target repo, inside it, through a path alias, and via browser download | Valid exports carry the same canonical plan and hashes. Target-repository paths, including aliases, are rejected before any write. The API serves download content without a destination on the host filesystem. |
 | AT24 | Plan recommends commands | Displayed only, never executed |
 | AT25 | Delete / backup / restore | Consistent; original repos untouched |
 | AT26 | Live smoke on synthetic project | Only if authorized; real participation reported |
