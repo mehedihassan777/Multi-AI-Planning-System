@@ -11,7 +11,7 @@
 | In progress | P0.1, P0.8 (claude): blocked on user |
 | Next free tasks | None: the rest of Phase 0 waits on the user (below) |
 | Waiting on user | `codex login`; OD-2 billing attestation; OD-4 dependencies; OD-5 Codex sandbox; OD-6 macOS/Linux machines; OD-7 CI; confirm plan v2.1 |
-| Last updated | 2026-12-13 by claude |
+| Last updated | 2026-12-14 by claude |
 
 Keep this block current whenever you change a row.
 
@@ -144,6 +144,13 @@ Keep this block current whenever you change a row.
 ## 4. Evidence log
 
 One entry each time a task goes to review or done, newest first. Never edit an older entry; add a new one.
+
+### Plan rev. `78cc681` ("docs: resolve plan review findings") → checked (2026-12-14, claude)
+Commit: `78cc681` (plan only); this follow-up is not committed yet
+Ran: `git pull --ff-only origin main` → fast-forward 68b12f2..78cc681, `docs/plan.md` +16/−12
+Read/reasoned: four changes (D14 amended, PG-ENV, QV-1, EX-1) are consistent across §2.3, §4.2, §7.1–§7.3, risks, M3.02, M4.03, M4.06, M4.08, AT10, AT16, AT23. Recorded in `docs/requirements-log.md` §2–§3. Follow-up: `provider-adapter` skill invariant 1 updated to the block rule.
+Not checked: which agent wrote the commit and the review findings it answers (not recorded); no task row or reviewer was set for it. P0.6, P0.7 and P0.9 still have no reviewer.
+Reviewed by: claude (checked the plan change; the user hasn't accepted it yet)
 
 ### P0.9: Manual bundle round trip → in review (2026-12-13, claude)
 Commit: not committed yet

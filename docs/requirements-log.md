@@ -2,7 +2,7 @@
 
 Running record of confirmed requirements, decisions, assumptions and open questions. The full design is in [`plan.md`](plan.md). Update this file whenever the user answers a question or approves a decision. Never delete history: mark superseded entries instead.
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## 1. Confirmed requirements
 
@@ -16,6 +16,7 @@ R01–R19: see [`plan.md` §2.1](plan.md#21-confirmed-user-requirements-mandator
 | 1.1 | ChatGPT (consolidates v1.0 + its CR-01–CR-12 review) | 2026-12-13 | Superseded; [`history/chatgpt-plan-v1.1.md`](history/chatgpt-plan-v1.1.md) |
 | 2.0 | Claude (reviews v1.1, CL-01–CL-12, combines both) | 2026-12-13 | Approved by user 2026-12-13 |
 | 2.1 | Claude (cross-platform amendment after the user changed R02) | 2026-12-13 | **Current; awaiting user confirmation**. ChatGPT has not reviewed v2.0/v2.1 deltas. |
+| 2.1 rev. `78cc681` | Pushed to `main` as "docs: resolve plan review findings". Which agent wrote it and which review findings it answers are not recorded. | 2026-12-13 | Applied in place to v2.1 (version label unchanged). Claude checked it on 2026-12-14; see §3 (D14 amended, PG-ENV, QV-1, EX-1). |
 
 ## 3. Decisions
 
@@ -30,6 +31,10 @@ R01–R19: see [`plan.md` §2.1](plan.md#21-confirmed-user-requirements-mandator
 | — | User approved Phase 0 (P0.1–P0.10): synthetic data only, ≤ 8 live calls per provider. Live calls still wait for `codex login` and the OD-2 billing attestation. | Accepted | 2026-12-13 |
 | R02 amended | MAI must work on Windows, macOS and Linux (was "native Windows first"). Plan v2.1 §1.3 lists the effects. MVP stays a local app per user. | Requirement change by user | 2026-12-13 |
 | D18 | `platform` module owns all OS differences | Proposed (v2.1) | 2026-12-13 |
+| D14 amended | Exports are written only outside registered target repos; the web app serves browser downloads (plan §7.3). Was: "user-selected path or browser download". | Proposed (rev. `78cc681`) | 2026-12-13 |
+| PG-ENV | A billing-route variable in MAI's environment (even empty) **blocks** automatic dispatch; names only, case-insensitive on Windows; the allow-listed child env is checked separately (plan §4.2 item 2, M3.02, AT16). Was: strip and warn. Effect: a user with an API key set globally must start MAI without it to use automatic mode. | Proposed (rev. `78cc681`) | 2026-12-13 |
+| QV-1 | Quick mode can reach `SINGLE_AI_VALIDATED` when a provider other than the author accepts the exact plan hash; fallback may self-review, and either case is disclosed (plan §7.1, §7.2, M4.03, AT10). M4.03 now depends on M1.04. | Proposed (rev. `78cc681`) | 2026-12-13 |
+| EX-1 | Export destination check: resolve against canonical target-repo roots before any write; reject symlink, junction and case-variant aliases; fail closed (plan §7.3, M4.08, AT23). | Proposed (rev. `78cc681`) | 2026-12-13 |
 
 ## 4. Open decisions
 
